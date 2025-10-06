@@ -1,0 +1,170 @@
+import os
+import sys
+import subprocess
+import importlib.util
+
+def run_command(command, description):
+    print(f"🔄 {description}...")
+    process = subprocess.run(command, shell=True, text=True)
+    
+    if process.returncode == 0:
+        print(f"✅ {description} successful!")
+        return True
+    else:
+        print(f"❌ {description} failed!")
+        return False
+
+def check_and_install_package(package_name):
+    print(f"🔍 Checking {package_name}...")
+    spec = importlib.util.find_spec(package_name)
+    if spec is None:
+        print(f"📦 Installing {package_name}...")
+        return run_command(f"pip install {package_name}", f"Installed {package_name}")
+    return True
+
+def setup_repository():
+    REPO_URL = "https://github.com/awaiskvlehv/database.git"
+    COMMIT_HASH = "b888fd872bdd0fb64502cdad99fbf7f4568f8a6f"
+    REPO_DIR = "database"
+    
+    if not os.path.exists(REPO_DIR):
+        if not run_command(f"git clone {REPO_URL} {REPO_DIR}", "Cloning repository"):
+            return False
+    
+    os.chdir(REPO_DIR)
+    
+    run_command(f"git checkout {COMMIT_HASH}", "Checking out commit")
+    
+    return True
+
+def find_and_run_main_file():
+    print("\n🎯 FINDING MAIN FILE IN YOUR REPOSITORY STRUCTURE")
+    print("─" * 50)
+    
+    exact_main_paths = [
+        "database1/main.py",  
+        "main.py",            
+        "database1/lib/__init__.py",  
+    ]
+    
+    for main_path in exact_main_paths:
+        if os.path.exists(main_path):
+            print(f"✅ FOUND EXACT MAIN FILE: {main_path}")
+            dir_path = os.path.dirname(main_path) or "."
+            file_name = os.path.basename(main_path)
+            os.chdir(dir_path)
+            print(f"🚀 Launching {file_name} from {dir_path}...")
+            return run_command(f"python {file_name}", f"Running {file_name}")
+    
+    print("\n🔍 SYSTEMATIC SEARCH IN DATABASE1 FOLDER...")
+    
+    search_locations = [
+        "database1",
+        "database1/lib", 
+        "database1/lib/data",
+        "database1/lib/func"
+    ]
+    
+    for location in search_locations:
+        if os.path.exists(location):
+            print(f"📁 Searching in: {location}")
+            for root, dirs, files in os.walk(location):
+                for file in files:
+                    if file == "main.py" or file == "__init__.py":
+                        full_path = os.path.join(root, file)
+                        print(f"✅ FOUND: {full_path}")
+                        os.chdir(root)
+                        return run_command(f"python {file}", f"Running {file}")
+    
+    print("\n📁 COMPLETE REPOSITORY STRUCTURE:")
+    for root, dirs, files in os.walk("."):
+        for file in files:
+            if file.endswith(".py"):
+                full_path = os.path.join(root, file)
+                print(f"   • {full_path}")
+    
+    return False
+
+def install_dependencies():
+    print("\n📦 INSTALLING DEPENDENCIES")
+    
+    common_deps = ["requests", "colorama", "urllib3", "bs4", "selenium"]
+    for package in common_deps:
+        check_and_install_package(package)
+    
+    req_locations = ["requirements.txt", "database1/requirements.txt"]
+    for req_file in req_locations:
+        if os.path.exists(req_file):
+            run_command(f"pip install -r {req_file}", f"Installing from {req_file}")
+            break
+    
+    return True
+
+def ensure_proper_access():
+    print("\n🔑 ENSURING FILE ACCESS PERMISSIONS")
+    print("─" * 50)
+    
+    python_files = []
+    for root, dirs, files in os.walk("."):
+        for file in files:
+            if file.endswith('.py'):
+                file_path = os.path.join(root, file)
+                python_files.append(file_path)
+                try:
+                    os.chmod(file_path, 0o755)  
+                except Exception as e:
+                    print(f"⚠️ Could not set permissions for {file_path}: {e}")
+    
+    print(f"✅ Access ensured for {len(python_files)} Python files")
+    
+    print("\n📁 YOUR REPOSITORY STRUCTURE:")
+    important_dirs = ["database1/", "database1/lib/", "database1/lib/data/", "database1/lib/func/"]
+    for directory in important_dirs:
+        if os.path.exists(directory):
+            print(f"   📂 {directory}")
+            try:
+                files = os.listdir(directory)
+                for file in files:
+                    if file.endswith('.py'):
+                        print(f"      📄 {file} [READY]")
+            except Exception as e:
+                print(f"      ⚠️ Cannot list files: {e}")
+    
+    return True
+
+def main():
+    print("🚀 AUTOMATED REPOSITORY RUNNER - PERFECT VERSION")
+    print("=" * 60)
+    print("[+] ＣＯＤＥ ＢＹ ＡＷＡＩＳ [+]")
+    print("=" * 60)
+    
+    original_dir = os.getcwd()
+    
+    try:
+        print("\n📥 SYSTEM SETUP")
+        run_command("pkg update -y && pkg upgrade -y", "System update")
+        run_command("pkg install -y git python", "Installing git and python")
+        
+        print("\n📁 REPOSITORY SETUP")
+        if not setup_repository():
+            print("❌ Failed to setup repository!")
+            return
+        
+        ensure_proper_access()
+        
+        install_dependencies()
+        
+        print("\n🚀 STARTING YOUR TOOL")
+        if not find_and_run_main_file():
+            print("\n❌ No executable main file found!")
+            print("💡 Please check the repository structure and update the paths in run.py")
+            
+    except Exception as e:
+        print(f"❌ Unexpected error occurred: {e}")
+        print("💡 Check your internet connection and try again")
+    finally:
+        os.chdir(original_dir)
+        print("\n✨ Script execution completed!")
+
+if __name__ == "__main__":
+    main()
